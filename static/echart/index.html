@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<title></title>
+		<style type="text/css">
+			html,
+			body,
+			.canvas {
+				width: 100% !important;
+				height: 100% !important;
+				margin: 0;
+				padding: 0;
+				overflow: hidden;
+				background-color: transparent;
+			}
+			
+			div, canvas {
+				width: 100% !important;
+				height: 100% !important;
+				position: relative !important;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="canvas" id="chart" style="width: 100%; height: 100%;"></div>
+		<script type="text/javascript" src="./uni.webview.1.5.5.js"></script>
+		<script type="text/javascript" src="./echarts.min.js"></script>
+		<script>
+			let chart = null, isH5 = false
+			const event = ['click', 'dblclick', 'mousedown', 'mousemove', 'mouseup', 'mouseover', 'mouseout', 'globalout', 'contextmenu', 'highlight', 'downplay', 'selectchanged', 'legendselectchanged', 'legendselected', 'legendunselected', 'legendselectall', 'legendinverseselect', 'legendscroll', 'axisbreakchanged', 'datazoom', 'datarangeselected', 'graphroam', 'georoam', 'treeroam', 'timelinechanged', 'timelineplaychanged', 'restore', 'dataviewchanged', 'magictypechanged', 'geoselectchanged', 'geoselected', 'geounselected', 'axisareaselected', 'brush', 'brushEnd', 'brushselected', 'globalcursortaken', 'rendered', 'finished']
+			
+			// 发送消息
+			function sendMessage(data) {
+				if(isH5) {
+					window.parent.postMessage(JSON.stringify(data), '*')
+				} else {
+					uni.webView.postMessage({ data })
+				}
+			}
+			
+			// 初始化
+			document.addEventListener('UniAppJSBridgeReady', () => {
+				// 获取当前环境
+				uni.webView.getEnv(result => {
+					isH5 = result.h5 ? true : false
+					sendMessage({ name: 'load', data: null })
+				})
+			
+				// 监听页面发生变化
+				window.addEventListener('resize', () => {
+					if(chart) chart.resize()
+				})
+			
+				// 监听父级发送消息
+				window.addEventListener('message', result => {
+					const data = JSON.parse(result.data)
+					window[data.name] && window[data.name](data.data)
+				})
+			})
+			
+			// 初始化
+			function init() {
+				chart = echarts.init(document.getElementById('chart'))
+			
+				event.forEach(item => {
+					chart.on(item, result => {
+						sendMessage({ name: item, data: result })
+					})
+				})
+			}
+			
+			// 指定配置项
+			function setOption(options) {
+				if(chart == null) init()
+				if(chart) chart.setOption(options)
+			}
+			
+			// 显示加载动画效果
+			function showLoading(data) {
+				if(chart == null) init()
+				if(chart) chart.showLoading(data.type, data.opts)
+			}
+			
+			// 隐藏动画加载效果
+			function hideLoading() {
+				if(chart == null) init()
+				if(chart) chart.hideLoading()
+			}
+			
+			// 清空当前实例
+			function clear() {
+				if(chart == null) init()
+				if(chart) chart.clear()
+			}
+			
+			// 销毁实例
+			function dispose() {
+				if(chart == null) init()
+				if(chart) chart.dispose()
+			}
+		</script>
+	</body>
+</html>
